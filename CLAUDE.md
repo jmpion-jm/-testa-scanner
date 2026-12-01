@@ -31,6 +31,10 @@ Disable-ScheduledTask가 거부됨 → schtasks /Change /DISABLE로 해결). 추
    안전장치(2026-11-01): 설정 생성 단계가 JSON 검사 후 명확히 실패 / 모든 주요 작업 실패 시 사용자 채널로 "⚠️ 자동 실행 실패"
    (`notify_failure.py`) / 매월 25일 `monthend_rehearsal.yml` 리허설 / 지난 월말 재전송 = `ops/replay_month.txt`에 'YYYY-MM'
    적어 push(`monthend_replay.yml`, 가장 최근 끝난 달만). **설정·워크플로우를 바꾸면 그 자리에서 GitHub 실행+슬랙 도착까지 확인할 것.**
+   **2026-12-01 사고**: 11/30 월말 예약 실행을 GitHub가 아예 안 돌려(실행 기록 없음) 사용자·지인 채널 모두 미도착, 사용자가 오후에 발견.
+   안전장치: `monthend_watchdog.yml`(매일 KST 09:30·11:30·14:00·17:00·21:00)이 월말 알림 실행 기록을 확인해 없으면 복구 재전송 자동 실행 +
+   사용자 채널 알림 / 정상 월말 작업은 `monthend_watchdog.py dedupe`로 이미 복구됐으면 건너뜀(지인 채널 중복 방지) / 월말 cron 28-31→26-31.
+   **월말 다음 날 아침엔 Claude가 먼저 GitHub 실행 기록부터 확인할 것 — 사용자가 "알림 없다"고 말하기 전에.**
 1. `.github/workflows/`에서 관련 워크플로우 스케줄/최근 실행 확인 (`Invoke-RestMethod`로 GitHub API 조회 가능, 공개 저장소라 인증 불필요·로그 원문만 403)
 2. `스케줄태스크_실행오류_수정_2026-08-01.md` — 이미 확인된 원인/조치 대조
 3. 프로젝트 메모리(`project_stock_system.md`) — 계좌 구성, 슬랙 채널, 매매 전략 상세

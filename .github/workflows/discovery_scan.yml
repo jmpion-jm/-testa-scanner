@@ -2,7 +2,7 @@ name: 이슈섹터 신흥 종목 발굴 (매월 말일 미국장 마감 후)
 
 on:
   schedule:
-    - cron: '50 22 28-31 * *'   # 매월 28~31일 UTC 22:50 = KST 다음날 07:50 — 말일 아니면 스크립트(market_time)가 스킵
+    - cron: '50 22 26-31 * *'   # 매월 26~31일(말일 평일이 26·27일인 달 대비, 2026-12-01) UTC 22:50 = KST 다음날 07:50 — 말일 아니면 스크립트(market_time)가 스킵
   workflow_dispatch:
 
 permissions:
