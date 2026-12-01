@@ -46,6 +46,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             python3 monthend_watchdog.py check --dry
+            # 점검: 복구 재전송 실행 권한(actions: write) 확인 — 진짜 재전송 대신 무해한 회귀 테스트를 실행시켜 본다
+            python3 -c "import monthend_watchdog as w; w._req(f'/repos/{w.REPO}/actions/workflows/tests.yml/dispatches','POST',{'ref':'main'}); print('::notice::실행 권한 확인 — 회귀 테스트 workflow_dispatch 성공')"
           else
             python3 monthend_watchdog.py check
           fi
