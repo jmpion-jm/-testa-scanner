@@ -71,19 +71,36 @@ SECTOR_KO = {'Technology': '기술', 'Communication Services': '통신·미디�
              'Basic Materials': '소재', 'Utilities': '유틸리티'}
 
 
+# 한글 종목명표(2026-11-28 사용자 요청 "티커와 영어종목, 한글이름"): 네이버 증권에서 미리 받아 둔 고정 파일.
+# 월말 실행 때 외부 조회 없이 읽기만 한다(실패 지점 줄이기). 새 편입 종목이 없으면 config 한글명 → 없으면 영문만.
+try:
+    NAMES_KO = json.load(open(os.path.join(BASE, 'us_names_ko.json'), encoding='utf-8'))
+except Exception:
+    NAMES_KO = {}
+
+
+def display_name(t: str, eng: str) -> str:
+    """'영문명 (한글명)' — 한글명이 없으면 영문만."""
+    eng = ' '.join((eng or t).split(' - ')[0].split())        # "ASML Holding N.V. - New York ..." 꼬리·중복 공백 제거
+    if len(eng) > 26:                                         # 단어 중간에서 자르지 않기
+        eng = eng[:26].rsplit(' ', 1)[0]
+    eng = eng.rstrip(' ,')
+    ko = NAMES_KO.get(t) or (STOCKS[t][0] if t in STOCKS else '')
+    return f'{eng} ({ko})' if ko and ko != eng else eng
+
+
 def info(t: str) -> tuple:
-    """(이름, 업종) — 이름은 김학주 종목이면 config 한글명, 아니면 야후 영문. 업종은 분산 판단용이라
+    """(이름, 업종) — 이름은 '야후 영문명 (한글명)'. 업종은 분산 판단용이라
     모든 종목을 같은 기준(야후 sector → 한글)으로 묶는다(김학주 config 업종은 세부 테마라 섞으면 같은 업종이 갈라짐)."""
-    name, sec = (STOCKS[t][0] if t in STOCKS else t), '-'
+    eng, sec = t, '-'
     try:
         i = yf.Ticker(t).info
-        if t not in STOCKS:
-            name = (i.get('shortName') or t)[:24]
+        eng = i.get('shortName') or t
         sec = SECTOR_KO.get(i.get('sector'), i.get('sector') or '-')
     except Exception:
         if t in STOCKS:
             sec = STOCKS[t][1]
-    return name, sec
+    return display_name(t, eng), sec
 
 
 def scan() -> tuple:
@@ -237,9 +254,16 @@ if __name__ == '__main__':
         print(f'슬랙 전송: {"완료" if ok else "실패"}')
         # 지인 공유 채널(2026-10-11) — 보유종목 정보 없음. 매도 신호까지 넣어 공유자가 스스로 선택(2026-11-01)
         share = CFG.get('slack_webhook_url_share') or CFG.get('slack_webhook_url_private')
+        share_ok = True
         if share:
-            print(f'공유 채널 전송: {"완료" if send(text_share, share) else "실패"}')
-        if not ok:
+            share_ok = send(text_share, share)
+            print(f'공유 채널 전송: {"완료" if share_ok else "실패"}')
+        else:
+            print('::warning::공유 채널 웹후크 없음 — 지인 공유 채널로 안 보냄')
+        # 2026-12-06: 공유 채널 실패가 잡 성공으로 묻히지 않게 — 실패면 잡을 실패시켜 사용자 채널 실패 알림이 가게 한다
+        if not share_ok:
+            print('::error::지인 공유 채널 전송 실패')
+        if not ok or not share_ok:
             sys.exit(1)
     elif mode == 'share':
         # 공유 채널에만 다시 보내기(2026-11-01 10월분 매도 포함 재전송용) — 사용자 채널엔 안 보냄

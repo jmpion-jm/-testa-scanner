@@ -70,6 +70,12 @@ WEBHOOK_URL_PENSION = CFG.get('slack_webhook_url_pension', '')
 # 방향을 바꿔(사용자=한 채널, 지인=새 채널) 같은 웹후크를 공유용으로 쓴다 — 두 이름 모두 읽는다.
 WEBHOOK_URL_SHARE = CFG.get('slack_webhook_url_share') or CFG.get('slack_webhook_url_private', '')
 STOCKS       = CFG['stocks']          # {ticker: [name, sector]}
+# 미국 종목 한글명표(us_names_ko.json, 네이버 증권에서 미리 받아 둔 고정 파일) — 보유종목이 관심종목(STOCKS)에 없을 때
+# 시트 영문명 대신 한글명으로 표시(2026-12-06 사용자: "한글티커 아직 개선되지 않았다")
+try:
+    NAMES_KO = json.load(open(os.path.join(BASE_DIR, 'us_names_ko.json'), encoding='utf-8'))
+except Exception:
+    NAMES_KO = {}
 THEME_ETFS   = CFG['theme_etfs']      # {ticker.KS: [name, theme]}
 SAFE_HAVEN   = CFG['safe_haven_etf']  # 357870.KS
 SAFE_NAME    = CFG['safe_haven_name'] # TIGER CD금리
@@ -447,7 +453,7 @@ def read_portfolio() -> list:
             continue
         # 미국 종목은 시트 영문명 대신 "티커 한글명"으로 표시(사용자 원칙: 티커만/영문만 쓰지 말 것)
         if _is_us_ticker(ticker):
-            name = f"{ticker} {STOCKS[ticker][0] if ticker in STOCKS else name}"
+            name = f"{ticker} {STOCKS[ticker][0] if ticker in STOCKS else NAMES_KO.get(ticker) or name}"
 
         holdings.append({
             'account': account,
@@ -1371,6 +1377,8 @@ def run(mode: str = 'auto'):
             oks = send_slack(build_monthly_alert(rows, port_rows=None, td=td, with_checklist=False),
                              text=f'[{ym} 월말] 월봉매매법 종목 신호', url=WEBHOOK_URL_SHARE)
             print(f'공유 채널 월말 신호 전송: {"완료" if oks else "실패"}')
+            if not oks:   # 2026-12-06: 공유 채널 실패가 잡 성공으로 묻히지 않게 실패 목록에 올림
+                failed.append('지인 공유 채널 월말 신호')
         print(f'개별종목 월말 알림 전송: {"완료" if ok else "실패"}')
         if not ok:
             failed.append('개별종목 월말 알림')
