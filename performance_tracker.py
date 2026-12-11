@@ -169,9 +169,23 @@ def last_sell_price(sh, code):
     return None
 
 
+def last_sell_month(sh, code):
+    """매매기록(자동)에서 마지막 매도 감지일의 'YYYY-MM' (없으면 None)."""
+    try:
+        vals = sh.worksheet(td.LOG_TAB).get_all_values()[1:]
+    except gspread.WorksheetNotFound:
+        return None
+    for r in reversed(vals):
+        if len(r) > 4 and r[2] == code and '매도' in r[4] and r[0][:7]:
+            return r[0][:7]
+    return None
+
+
 def sync_actual(sh, rows, hold, fx, today, month, first):
     """실제 줄: 보유 시트와 맞춘다(신규 보유 추가, 수량 0이면 청산, 보유 중이면 원화 평가·규칙 점검)."""
-    held = {c: v for (a, c), v in hold.items() if a in ACTUAL_ACCOUNTS and c.isalpha() and c not in EXCLUDE}
+    # 2026-12-06: 시트에서 팔고 수량만 0으로 남긴 줄을 '보유중'으로 계속 평가하던 버그 — 수량 > 0만 보유
+    held = {c: v for (a, c), v in hold.items()
+            if a in ACTUAL_ACCOUNTS and c.isalpha() and c not in EXCLUDE and (v.get('qty') or 0) > 0}
     open_rows = {r['티커']: r for r in rows if r['구분'] == '실제' and r['상태'] == '보유중'}
     for c, v in held.items():
         if c not in open_rows:
@@ -185,7 +199,7 @@ def sync_actual(sh, rows, hold, fx, today, month, first):
         px = float(d['Close'].iat[-1]) * fx if d is not None else None
         if c not in held:
             sp = last_sell_price(sh, c) or px
-            r.update({'상태': '청산', '청산월': today[:7], '청산가': round(sp) if sp else '',
+            r.update({'상태': '청산', '청산월': last_sell_month(sh, c) or today[:7], '청산가': round(sp) if sp else '',
                       '수익률': f'{sp / float(r["진입가"]) - 1:+.1%}' if sp else '', '비고': '시트 수량 0 → 매도', '갱신일': today})
             continue
         r['진입가'] = round(held[c]['avg'])   # 추가매수로 평균가가 바뀌면 따라간다

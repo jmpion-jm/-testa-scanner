@@ -435,6 +435,13 @@ def read_portfolio() -> list:
 
         if not code or not name or asset in EXCLUDE_ASSETS or asset.startswith('#'):   # '#N/A' 요약행 제외
             continue
+        # 2026-12-06: 팔고 수량만 0으로 남긴 줄을 보유종목으로 알려 "전량 매도"·"보유 중 주의"를
+        # 잘못 띄웠다 → 보유수량이 0이면 보유종목 아님
+        try:
+            if float((row[5] if len(row) > 5 else '').replace(',', '').replace('주', '').strip() or 'nan') == 0:
+                continue
+        except ValueError:
+            pass
         if account in ('계좌', '퇴직연금', '개인계좌', '일반계좌 마누라',
                        'Total', '', '구분'):
             continue
