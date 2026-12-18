@@ -1,17 +1,53 @@
 {
-  "date": "2026-12-04",
+  "date": "2026-12-18",
   "signals": [
+    {
+      "ticker": "AVGO",
+      "name": "브로드컴",
+      "pct": 5.3,
+      "signal": "돌파"
+    },
+    {
+      "ticker": "AMD",
+      "name": "AMD",
+      "pct": 9.0,
+      "signal": "돌파"
+    },
     {
       "ticker": "NTAP",
       "name": "넷앱",
-      "pct": 6.3,
+      "pct": 14.2,
+      "signal": "지지"
+    },
+    {
+      "ticker": "TDY",
+      "name": "텔레다인테크",
+      "pct": 3.2,
       "signal": "지지"
     },
     {
       "ticker": "LDOS",
       "name": "레이도스(랜드)",
-      "pct": 7.5,
+      "pct": 2.6,
       "signal": "돌파"
+    },
+    {
+      "ticker": "TEM",
+      "name": "템퍼스AI",
+      "pct": 10.4,
+      "signal": "지지"
+    },
+    {
+      "ticker": "MU",
+      "name": "마이크론",
+      "pct": 4.1,
+      "signal": "돌파"
+    },
+    {
+      "ticker": "TEL",
+      "name": "TE Connectivity",
+      "pct": 0.5,
+      "signal": "지지"
     }
   ]
 }
