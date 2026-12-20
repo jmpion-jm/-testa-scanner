@@ -8,6 +8,7 @@
 """
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 import pandas as pd
 import yfinance as yf
 
@@ -25,6 +26,10 @@ BUY_MIN, BUY_RATIO = 20, 2 / 3
 # 2026-12-20 사용자: "거래량이 증가되어야 한다" → 신호 달 거래량이 직전 12달 평균의 1.2배 이상이면 📈.
 # 검증(돌파 12,815건): 거래량이 늘었다고 이익 비율이 높지 않았고, 1.5배 이상은 오르내림 폭만 컸다 → 표시만, 제외 조건 아님.
 VOL_MIN = 1.2
+# 2026-12-20 사용자: 후보가 많아 고르기 어려울 때 줄이는 용도 → 최근 12달 상승률 순위 + 출렁임(24달 월수익률 표준편차) 순위.
+# 검증(1990~2026, 10종목): 당시 대형주 150에서 2010년 이후 연 17% vs 아무거나 13%(QQQ 18.6%). 대박 종목 의존·낙폭 33~44%.
+# 순서만 정한다 — 매수 조건·군 판정·슬랙은 그대로.
+TOP_N = 10
 
 
 def open_left(df: pd.DataFrame, i: int):
@@ -50,6 +55,21 @@ def volume_ratio(df: pd.DataFrame, i: int):
     return round(df['Volume'].iat[i] / avg, 2) if avg > 0 else None
 
 
+def strength(df: pd.DataFrame, i: int):
+    """(최근 12달 상승률 %, 출렁임 %) — 완성된 월봉 i 기준. 자료가 24달보다 짧으면 None."""
+    if i < 24:
+        return None
+    c = df['Close']
+    return round((c.iat[i] / c.iat[i - 12] - 1) * 100, 1), round(np.log(c).diff().iloc[i - 23:i + 1].std() * 100, 1)
+
+
+def shortlist(out: list) -> list:
+    """이번 달 후보끼리 두 순위를 더해 높은 순 TOP_N개. 이력이 짧은 종목은 빠진다."""
+    g = pd.DataFrame([(k, *c['power']) for k, c in enumerate(out) if c['power']], columns=['k', 'up', 'swing'])
+    g['score'] = g.up.rank(pct=True) + g.swing.rank(pct=True)
+    return [out[k] for k in g.sort_values('score', ascending=False).k.head(TOP_N)]
+
+
 def analyst(t: str) -> tuple:
     """(기준 충족 여부, 설명) — 증권사 의견(참고). 조회 실패면 (None, 안내)."""
     try:
@@ -66,14 +86,15 @@ def analyst(t: str) -> tuple:
 
 def add_view(c: dict):
     """후보 하나에 모양·증권사 의견을 붙인다. 모양 판정에 실패하면 (티커, 이유)를 돌려준다."""
-    c['room'], c['vol'], fail = None, None, None
+    c['room'], c['vol'], c['power'], fail = None, None, None, None
     try:
         full = bp.fetch_monthly(c['ticker'])
         full = full[full.index.strftime('%Y-%m') <= c['sig_month']]
         c['room'] = open_left(full, len(full) - 1)
         c['vol'] = volume_ratio(full, len(full) - 1)
+        c['power'] = strength(full, len(full) - 1)
     except Exception as e:
-        fail = (c['ticker'], f'모양·거래량 판정 실패: {str(e)[:40]}')
+        fail = (c['ticker'], f'모양·거래량·순위 판정 실패: {str(e)[:40]}')
     c['ok'], c['view'] = analyst(c['ticker'])
     c['vol_up'] = bool(c['vol'] is not None and c['vol'] >= VOL_MIN)
     c['vol_view'] = '거래량 확인 못함' if c['vol'] is None else f"{'📈 ' if c['vol_up'] else ''}거래량 {c['vol']:.1f}배"
@@ -87,7 +108,14 @@ def main():
     first = sorted((c for c in out if c['room'] is not None), key=lambda c: -(bool(c['ok']) + c['vol_up']))   # 👍·📈 많은 순(안정 정렬)
     rest = [c for c in out if c['room'] is None]
     print(f'\n=== {month} 월말 확정 매수 신호 {len(out)}종목 / 대상 {n}종목 (화면 전용) · 👍 {sum(bool(c['ok']) for c in out)} · 📈 {sum(c['vol_up'] for c in out)} · 둘 다 {sum(bool(c['ok']) and c['vol_up'] for c in out)} ===')
-    print(f'\n[먼저] 좌측이 열린 모양 {len(first)}종목 — 참고 표시, 매수 조건 아님')
+    print(f'\n[먼저 볼 {TOP_N}종목] 12달 상승 + 출렁임 큰 순 — 후보 줄이기용 참고, 매수 조건 아님')
+    for n_, c in enumerate(shortlist(out), 1):
+        print(f"  {n_}. {c['ticker']} {c['name']} · {c['sector']} · {c['tier']}군 {c['signal']} {c['pattern']} · 12달 {c['power'][0]:+.0f}% · "
+              f"출렁임 월 {c['power'][1]:.0f}% · 10이평 +{c['pct']}% · {c['vol_view']} · {c['view']}")
+    short = sum(c['power'] is None for c in out)
+    if short:
+        print(f'  (상장 2년이 안 됐거나 조회 실패로 순위에서 빠진 종목 {short}개 — 아래 목록에는 있음)')
+    print(f'\n[모양] 좌측이 열린 모양 {len(first)}종목 — 참고 표시, 매수 조건 아님')
     for c in first:
         print(f"  {c['ticker']} {c['name']} · {c['sector']} · {c['tier']}군 {c['signal']} {c['pattern']} · "
               f"10이평 +{c['pct']}% · 옛 고점까지 +{c['room']}% · {c['vol_view']} · {c['view']}")
