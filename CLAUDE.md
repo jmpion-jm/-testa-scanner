@@ -92,3 +92,9 @@ Disable-ScheduledTask가 거부됨 → schtasks /Change /DISABLE로 해결). 추
 - 패턴 분석 등 "장기 추세가 꺾였는가"를 묻는 판단은 전부 월봉 데이터로 할 것 —
   주봉/일봉으로 근사하면 호흡이 너무 짧아 오탐이 심각하게 늘어난다(2026-09-12 확인: 일봉 기준
   관심종목 46%가 오탐, 월봉으로 재보정 후 5% 미만으로 정상화).
+
+## 백업 (2026-12-25 사용자 결정)
+
+- 커밋한 뒤에는 원드라이브 사본을 갱신한다. 바탕화면이 작업 원본이다.
+  `robocopy "C:\Users\user\Desktop\주식정보" "C:\Users\user\OneDrive\주식정보" /E /XF config.json data-*.zip /XD .codex`
+- `config.json`(비밀값)과 `.codex`는 원드라이브에 올리지 않는다. robocopy 종료코드 0~7은 정상이다.
