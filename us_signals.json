@@ -1,52 +1,76 @@
 {
-  "date": "2026-12-18",
+  "date": "2026-12-25",
   "signals": [
     {
       "ticker": "AVGO",
       "name": "브로드컴",
-      "pct": 5.3,
+      "pct": 7.7,
       "signal": "돌파"
     },
     {
       "ticker": "AMD",
       "name": "AMD",
-      "pct": 9.0,
+      "pct": 4.0,
       "signal": "돌파"
     },
     {
       "ticker": "NTAP",
       "name": "넷앱",
-      "pct": 14.2,
+      "pct": 22.3,
+      "signal": "지지"
+    },
+    {
+      "ticker": "APH",
+      "name": "암페놀",
+      "pct": 0.9,
       "signal": "지지"
     },
     {
       "ticker": "TDY",
       "name": "텔레다인테크",
-      "pct": 3.2,
+      "pct": 4.5,
+      "signal": "지지"
+    },
+    {
+      "ticker": "RTX",
+      "name": "RTX",
+      "pct": 8.6,
       "signal": "지지"
     },
     {
       "ticker": "LDOS",
       "name": "레이도스(랜드)",
-      "pct": 2.6,
+      "pct": 5.9,
       "signal": "돌파"
+    },
+    {
+      "ticker": "LIN",
+      "name": "린데",
+      "pct": 2.0,
+      "signal": "지지"
+    },
+    {
+      "ticker": "TSLA",
+      "name": "테슬라",
+      "pct": 2.2,
+      "signal": "지지"
     },
     {
       "ticker": "TEM",
       "name": "템퍼스AI",
-      "pct": 10.4,
+      "pct": 11.6,
       "signal": "지지"
     },
     {
-      "ticker": "MU",
-      "name": "마이크론",
-      "pct": 4.1,
-      "signal": "돌파"
+      "ticker": "SHOP",
+      "name": "쇼피파이",
+      "pct": 32.4,
+      "signal": "지지"
     },
     {
       "ticker": "TEL",
       "name": "TE Connectivity",
-      "pct": 0.5,
+      "pct": 5.2,
       "signal": "지지"
     }
   ]
